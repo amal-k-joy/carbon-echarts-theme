@@ -49,7 +49,7 @@ describe('toChartSource', () => {
 })
 
 describe('fromECharts', () => {
-  it('uses native getDataURL with the previous export options', () => {
+  it('uses native getDataURL with the previous export options (white when the option has no background)', () => {
     const instance = fakeEChartsInstance()
     expect(fromECharts(instance).getDataURL?.('jpeg')).toBe('data:image/png;base64,AAA')
     expect(instance.getDataURL).toHaveBeenCalledWith({

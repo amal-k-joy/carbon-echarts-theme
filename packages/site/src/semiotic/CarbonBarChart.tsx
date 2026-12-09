@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { BarChart, type BarChartProps } from 'semiotic/ordinal'
 import type { SemioticTheme } from 'semiotic'
 import { ThemeProvider } from 'semiotic/themes/react'
-import type { ThemeKey, ChartTabularData } from '@carbon/echarts-theme'
+import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createBarProps,
   createBarTableData,
@@ -101,10 +101,11 @@ export function CarbonBarChart({
     const source = createSvgChartSource({
       getTableData: () => createBarTableData(props.data),
       getRoot: () => wrap,
+      backgroundColor: tokens[theme].background,
     })
     const handle = createChartToolbar(wrap, source, { title: title ?? 'Bar chart' })
     return () => handle.destroy()
-  }, [props.data, title, toolbar])
+  }, [props.data, title, toolbar, theme])
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>

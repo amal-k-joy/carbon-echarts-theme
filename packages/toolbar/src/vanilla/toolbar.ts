@@ -1,5 +1,4 @@
-import type { EChartsType } from 'echarts'
-import type { ChartSourceInput } from '../core/source'
+import type { ChartSourceInput, EChartsLike } from '../core/source'
 import {
   enterFullscreen,
   exitFullscreen,
@@ -25,7 +24,7 @@ export interface ChartToolbarOptions {
  * the DOM element passed to `echarts.init`. Pass it directly from your echarts
  * import so autoToolbar never needs to import echarts itself.
  */
-export type GetInstanceByDom = (el: HTMLElement) => EChartsType | undefined
+export type GetInstanceByDom = (el: HTMLElement) => EChartsLike | undefined
 
 export interface ChartToolbarHandle {
   /** Remove the toolbar and all event listeners from the DOM. */
@@ -255,7 +254,7 @@ export function autoToolbar(
   // ECharts stores the instance on the canvas/SVG child element it creates
   // inside the container. If init() was called before autoToolbar(), it will
   // already be there.
-  function tryResolve(): EChartsType | undefined {
+  function tryResolve(): EChartsLike | undefined {
     // The chart root element ECharts creates is a direct child with a canvas or
     // svg inside; getInstanceByDom accepts that child element.
     const child =

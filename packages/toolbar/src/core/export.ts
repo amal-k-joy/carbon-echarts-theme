@@ -1,4 +1,9 @@
-import { toChartSource, type ChartSource, type ChartSourceInput } from './source'
+import {
+  DEFAULT_EXPORT_BACKGROUND,
+  toChartSource,
+  type ChartSource,
+  type ChartSourceInput,
+} from './source'
 
 function buildCSV(source: ChartSource): string {
   const data = source.getTableData()
@@ -62,7 +67,7 @@ export function exportImage(
     canvas.height = img.naturalHeight || svgEl.clientHeight
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    ctx.fillStyle = '#ffffff'
+    ctx.fillStyle = source.getBackgroundColor?.() ?? DEFAULT_EXPORT_BACKGROUND
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0)
     URL.revokeObjectURL(svgUrl)

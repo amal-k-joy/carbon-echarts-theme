@@ -1,5 +1,5 @@
 import type { ChartTabularData } from '../presets/_transform'
-import type { ThemeKey } from '../tokens'
+import { tokens, type ThemeKey } from '../tokens'
 
 export interface HeatmapPresetOptions {
   /** Chart title text */
@@ -27,11 +27,11 @@ export interface HeatmapPresetOptions {
   description?: string
   /** Screen reader summary note for accessibility. */
   summary?: string
-  /** Cell border color. Default `'var(--semiotic-bg, #ffffff)'`. */
+  /** Cell border color. Default: the Carbon `background` token of `themeKey`, so gaps match the page. */
   cellBorderColor?: string
   /** Cell border width. Default `1`. */
   cellBorderWidth?: number
-  /** Carbon theme key. Default `'white'`. */
+  /** Carbon theme key. Sets the default cell border colour. Default `'white'`. */
   themeKey?: ThemeKey
   width?: number
   height?: number
@@ -159,7 +159,7 @@ export function createHeatmapProps(
     ...(opts.customColorScale ? { customColorScale: opts.customColorScale } : {}),
     showValues: opts.showValues ?? false,
     valueFormat,
-    cellBorderColor: opts.cellBorderColor,
+    cellBorderColor: opts.cellBorderColor ?? tokens[opts.themeKey ?? 'white'].background,
     cellBorderWidth: opts.cellBorderWidth ?? 1,
     showLegend: opts.showLegend ?? true,
     legendPosition: opts.legendPosition ?? 'right',

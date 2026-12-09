@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Heatmap, type HeatmapProps } from 'semiotic/xy'
 import type { SemioticTheme } from 'semiotic'
 import { ThemeProvider } from 'semiotic/themes/react'
-import type { ThemeKey, ChartTabularData } from '@carbon/echarts-theme'
+import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createHeatmapProps,
   createHeatmapTableData,
@@ -101,10 +101,11 @@ export function CarbonHeatmap({
     const source = createSvgChartSource({
       getTableData: () => createHeatmapTableData(props.data),
       getRoot: () => wrap,
+      backgroundColor: tokens[theme].background,
     })
     const handle = createChartToolbar(wrap, source, { title: title ?? 'Heatmap' })
     return () => handle.destroy()
-  }, [props.data, title, toolbar])
+  }, [props.data, title, toolbar, theme])
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { LineChart, type LineChartProps } from 'semiotic/line'
 import type { SemioticTheme } from 'semiotic'
 import { ThemeProvider } from 'semiotic/themes/react'
-import type { ThemeKey, ChartTabularData } from '@carbon/echarts-theme'
+import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createLineProps,
   createLineTableData,
@@ -50,6 +50,11 @@ export function CarbonLineChart({
   description,
   summary,
   showPoints,
+  pointRadius,
+  lineWidth,
+  fillArea,
+  areaOpacity,
+  showLegend,
   colors,
   width,
   height,
@@ -75,6 +80,11 @@ export function CarbonLineChart({
         description,
         summary,
         showPoints,
+        pointRadius,
+        lineWidth,
+        fillArea,
+        areaOpacity,
+        showLegend,
         colors,
         width,
         height,
@@ -98,6 +108,11 @@ export function CarbonLineChart({
       description,
       summary,
       showPoints,
+      pointRadius,
+      lineWidth,
+      fillArea,
+      areaOpacity,
+      showLegend,
       colors,
       width,
       height,
@@ -113,10 +128,11 @@ export function CarbonLineChart({
     const source = createSvgChartSource({
       getTableData: () => createLineTableData(props.data),
       getRoot: () => wrap,
+      backgroundColor: tokens[theme].background,
     })
     const handle = createChartToolbar(wrap, source, { title: title ?? 'Line chart' })
     return () => handle.destroy()
-  }, [props.data, title, toolbar])
+  }, [props.data, title, toolbar, theme])
 
   return (
     <div ref={wrapRef} style={{ position: 'relative' }}>

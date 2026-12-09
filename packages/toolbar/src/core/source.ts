@@ -1,6 +1,23 @@
-import type { EChartsType } from 'echarts'
 import { buildTableData } from './extract'
 import type { TableData } from './extract/types'
+
+/** Background used for image export when a source does not provide one. */
+export const DEFAULT_EXPORT_BACKGROUND = '#ffffff'
+
+/**
+ * The part of an ECharts instance the toolbar uses. Declared structurally so
+ * this package never imports `echarts`, even as a type: an `EChartsType` is
+ * assignable to it, and Semiotic-only adopters do not need `echarts` installed.
+ */
+export interface EChartsLike {
+  getOption(): unknown
+  getDataURL(opts?: {
+    type?: 'png' | 'jpeg' | 'svg'
+    pixelRatio?: number
+    backgroundColor?: string
+  }): string
+  getDom?(): HTMLElement | null
+}
 
 /**
  * Renderer-neutral description of a chart, as the toolbar needs it.
@@ -20,23 +37,38 @@ export interface ChartSource {
   getDataURL?(type: 'png' | 'jpeg'): string | undefined
   /** Optional. Single `<svg>` element to rasterise when `getDataURL` is absent or unavailable. */
   getSvgElement?(): SVGSVGElement | null
+  /**
+   * Optional. Colour painted behind the exported image, so dark themes do not
+   * export on white. Defaults to `DEFAULT_EXPORT_BACKGROUND` when absent.
+   */
+  getBackgroundColor?(): string | undefined
 }
 
 /** What the toolbar accepts: an ECharts instance (unchanged behaviour) or a `ChartSource`. */
-export type ChartSourceInput = EChartsType | ChartSource
+export type ChartSourceInput = EChartsLike | ChartSource
 
 function isChartSource(input: ChartSourceInput): input is ChartSource {
   return typeof (input as ChartSource).getTableData === 'function'
 }
 
+/** The opaque `backgroundColor` of an ECharts option (the Carbon theme sets one), if any. */
+function echartsBackground(instance: EChartsLike): string | undefined {
+  const bg = (instance.getOption() as { backgroundColor?: unknown } | undefined)?.backgroundColor
+  return typeof bg === 'string' && bg && bg !== 'transparent' ? bg : undefined
+}
+
 /** Adapts an ECharts instance to a `ChartSource`. */
-export function fromECharts(instance: EChartsType): ChartSource {
+export function fromECharts(instance: EChartsLike): ChartSource {
   return {
     getTableData: () => buildTableData(instance),
     getDataURL: (type) =>
-      instance.getDataURL({ type, pixelRatio: 2, backgroundColor: '#ffffff' }) || undefined,
-    getSvgElement: () =>
-      ((instance as any).getDom?.() as HTMLElement | null)?.querySelector('svg') ?? null,
+      instance.getDataURL({
+        type,
+        pixelRatio: 2,
+        backgroundColor: echartsBackground(instance) ?? DEFAULT_EXPORT_BACKGROUND,
+      }) || undefined,
+    getSvgElement: () => instance.getDom?.()?.querySelector('svg') ?? null,
+    getBackgroundColor: () => echartsBackground(instance),
   }
 }
 
@@ -146,6 +178,8 @@ export interface SvgChartSourceOptions {
   getTableData: () => TableData | null
   /** The element containing the rendered chart's `<svg>` layer(s). */
   getRoot: () => ParentNode | null
+  /** Colour behind the exported image, e.g. the Carbon theme background. Default white. */
+  backgroundColor?: string
 }
 
 /**
@@ -163,5 +197,6 @@ export function createSvgChartSource(options: SvgChartSourceOptions): ChartSourc
   return {
     getTableData: options.getTableData,
     getSvgElement: () => mergeSvgLayers(options.getRoot()),
+    getBackgroundColor: () => options.backgroundColor,
   }
 }

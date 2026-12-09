@@ -311,6 +311,18 @@ describe('createHeatmapProps', () => {
     expect(props.description).toBe('Monthly performance heatmap')
     expect(props.summary).toBe('Summary of 2023 matrix')
   })
+
+  it('defaults the cell border to the Carbon background token of themeKey', () => {
+    expect(createHeatmapProps(heatmapData).cellBorderColor).toBe(tokens.white.background)
+    expect(createHeatmapProps(heatmapData, { themeKey: 'g100' }).cellBorderColor).toBe(
+      tokens.g100.background,
+    )
+  })
+
+  it('lets an explicit cellBorderColor win over themeKey', () => {
+    const props = createHeatmapProps(heatmapData, { themeKey: 'g100', cellBorderColor: '#ff0000' })
+    expect(props.cellBorderColor).toBe('#ff0000')
+  })
 })
 
 describe('createHeatmapTableData', () => {

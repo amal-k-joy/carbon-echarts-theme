@@ -1,4 +1,4 @@
-import type { EChartsType } from 'echarts'
+import type { EChartsLike } from '../source'
 import type { TableData } from './types'
 import { extractTimeSeries } from './time-series'
 import { extractHistogram } from './histogram'
@@ -45,7 +45,7 @@ export { extractParallel } from './parallel'
  *   - Sankey/alluvial → reads `links` (source / target / value)
  *   - WordCloud → name + value (drops textStyle objects)
  */
-export function buildTableData(instance: EChartsType): TableData | null {
+export function buildTableData(instance: Pick<EChartsLike, 'getOption'>): TableData | null {
   const option = instance.getOption() as any
   if (!option) return null
 
