@@ -47,17 +47,22 @@ export interface ChartSource {
 /** What the toolbar accepts: an ECharts instance, a declarative SVG chart options object, or a custom `ChartSource`. */
 export type ChartSourceInput = EChartsLike | ChartSource | SvgChartSourceOptions
 
-function isChartSource(input: ChartSourceInput): input is ChartSource {
-  return typeof (input as ChartSource).getTableData === 'function'
-}
-
 function isEChartsLike(input: ChartSourceInput): input is EChartsLike {
   return typeof (input as EChartsLike).getOption === 'function'
 }
 
-function isSvgChartSourceOptions(input: ChartSourceInput): input is SvgChartSourceOptions {
+/** Keys that only `SvgChartSourceOptions` has; a `ChartSource` never does. */
+const SVG_OPTION_KEYS = ['getRoot', 'backgroundColor', 'type', 'data', 'tableOptions'] as const
+
+/**
+ * `SvgChartSourceOptions` also has an optional `getTableData`, so that method
+ * alone cannot tell the two apart. An object is a `ChartSource` only when it
+ * has `getTableData` and none of the SVG-options-only keys.
+ */
+function isChartSource(input: ChartSourceInput): input is ChartSource {
   return (
-    typeof input === 'object' && input !== null && !isChartSource(input) && !isEChartsLike(input)
+    typeof (input as ChartSource).getTableData === 'function' &&
+    !SVG_OPTION_KEYS.some((key) => key in input)
   )
 }
 
@@ -82,20 +87,27 @@ export function fromECharts(instance: EChartsLike): ChartSource {
   }
 }
 
-/** Normalises a toolbar input to a `ChartSource`. */
+/**
+ * Normalises a toolbar input to a `ChartSource`.
+ *
+ * An ECharts instance is checked first, then a `ChartSource`. Anything left is
+ * treated as `SvgChartSourceOptions`, with `defaultRoot` (the toolbar container)
+ * as the SVG root when none is given.
+ *
+ * Note: `{ getTableData }` alone is a `ChartSource` (no image export). To get
+ * SVG image export from the container with a custom `getTableData`, also pass
+ * `getRoot` or `backgroundColor`, or use `createSvgChartSource`.
+ */
 export function toChartSource(
   input: ChartSourceInput,
   defaultRoot?: ParentNode | null,
 ): ChartSource {
-  if (isChartSource(input)) return input
   if (isEChartsLike(input)) return fromECharts(input)
-  if (isSvgChartSourceOptions(input)) {
-    return createSvgChartSource({
-      ...input,
-      getRoot: input.getRoot ?? (() => defaultRoot ?? null),
-    })
-  }
-  return fromECharts(input as EChartsLike)
+  if (isChartSource(input)) return input
+  return createSvgChartSource({
+    ...input,
+    getRoot: input.getRoot ?? (() => defaultRoot ?? null),
+  })
 }
 
 const CSS_VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g

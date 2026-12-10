@@ -57,6 +57,26 @@ describe('toChartSource', () => {
     expect(source.getTableData()?.rows).toHaveLength(2)
     expect(source.getSvgElement?.()).toBeNull()
   })
+
+  it('keeps image export for SvgChartSourceOptions that also pass getTableData', () => {
+    const source = toChartSource({ getTableData: () => table, backgroundColor: '#161616' })
+    expect(source.getTableData()).toBe(table)
+    expect(typeof source.getSvgElement).toBe('function')
+    expect(source.getBackgroundColor?.()).toBe('#161616')
+  })
+
+  it('uses the toolbar container as the SVG root when getTableData is custom and getRoot is absent', () => {
+    const querySelectorAll = vi.fn(() => [])
+    const root = { querySelectorAll } as unknown as ParentNode
+    const source = toChartSource({ getTableData: () => table, type: 'bar' }, root)
+    source.getSvgElement?.()
+    expect(querySelectorAll).toHaveBeenCalledWith('svg, canvas')
+  })
+
+  it('treats an object with only getTableData as a plain ChartSource', () => {
+    const source: ChartSource = { getTableData: () => table }
+    expect(toChartSource(source, null)).toBe(source)
+  })
 })
 
 describe('fromECharts', () => {

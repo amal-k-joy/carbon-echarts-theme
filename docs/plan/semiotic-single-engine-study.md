@@ -57,7 +57,7 @@ All three engines are compared for every chart in this repo's site.
 
 How each column was determined:
 
-- **Carbon Charts (d3):** the chart class is exported from `packages/core/src/index.ts` in `/Users/amalkjoy/Projects/carbonCharts`. "Yes" means exported. It was not run.
+- **Carbon Charts (d3):** the chart class is exported from `packages/core/src/index.ts` in a local checkout of the `carbon-design-system/carbon-charts` repository. "Yes" means exported. It was not run.
 - **ECharts (this repo):** a preset in `packages/theme/src/presets/` or a page in `packages/site/src/charts/` uses a native ECharts series type. "Workaround" means the page itself says there is no native series and shows a composition. It was not re-rendered in this study.
 - **Semiotic:** "Rendered" means a server-side render of the component with tiny sample data produced an `<svg>` without throwing. It does not mean it looks right or matches Carbon Charts. "Docs" means the component or recipe is named in Semiotic's `ai/reference.md` or type files and was not rendered.
 
@@ -183,11 +183,11 @@ Semiotic defaults to `width: 600` and `responsiveWidth: false`, so a chart stays
 
 Verified:
 
-- **Bar and Line Charts in browser:** Rendered side-by-side with ECharts across all standard variations in the demo site, with Carbon toolbar integration (table modal, CSV export, fullscreen).
-- **Categorical Coordinate Mapping:** Validated automatic category indexing (`0..N-1`) for continuous XY LineChart.
+- **Bar, Line and Heatmap on the local dev server:** Rendered side-by-side with ECharts in the demo site, with the Carbon toolbar attached (table modal, CSV export, fullscreen). This was a check on the local dev server only; see "Not verified" below for what that does not cover.
+- **Categorical Coordinate Mapping:** Validated automatic category indexing (`0..N-1`) for continuous XY LineChart. The heatmap preset uses the same approach for both axes.
 - **Tick Rotation:** Verified that `axes[bottom].autoRotate = true` triggers responsive `-45°` rotation on collision.
 - **Legend Isolation:** Verified Semiotic's `legendInteraction: 'isolate'` focus-plus-context interaction (swatch click isolates series and dims non-isolated series to 30%).
-- **Theme and Toolbar Parity:** Carbon theme tokens (`ThemeProvider`) and table generation (`createBarTableData`, `createLineTableData`) verified across light and dark themes.
+- **Theme and Toolbar:** Carbon theme tokens (`ThemeProvider`) and the toolbar's table data (`buildTableFromData`, driven by `type: 'bar' | 'line' | 'heatmap'`) were checked in light and dark themes. Unit tests cover the table builder and the toolbar's chart-source routing.
 - **23 other Semiotic components** render server-side without error (§4).
 - Bundle size, measured with esbuild, minified, React external:
 
@@ -200,7 +200,7 @@ Verified:
 
 Not verified:
 
-- Anything in a real browser: toolbar buttons, fullscreen, PNG/JPG export, hover, legends, visual match with Carbon Charts.
+- Cross-browser behaviour, and PNG/JPG export from a Semiotic chart (especially canvas-rendered ones such as the heatmap, if it uses canvas). Visual match with Carbon Charts was only compared for the simple bar.
 - How far Semiotic's `frameProps` and `styleRules` reach for the styling the theme cannot express (§5.2).
 - The `accessibility.colorBlindSafe` and `highContrast` theme slots.
 - Accessibility behaviour. Semiotic ships a Chart Access Contract (`semiotic/access`), keyboard navigation, an accessible data table, a skip link, and `summary` / `description` props. The ECharts presets in this repo have no aria configuration. No screen reader or automated audit was run on either.
@@ -212,15 +212,15 @@ Not verified:
 
 ## 7. Cost of switching
 
-| Area                | Impact                                                                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Theme design data   | Reusable as is (`tokens`, `palettes`, `skeleton`, `pickColors`).                                                                         |
-| Theme ECharts parts | `themes/factory.ts`, `registerCarbonThemes` and 20 preset files (about 4,900 lines with helpers) would be rewritten as Semiotic presets. |
-| Semiotic parts      | Each chart type needs its own preset and table builder, and the styling the theme cannot express (§5.2) has to be set in each preset.    |
-| Toolbar             | Already engine-neutral through `ChartSource`. The ECharts table extractor (1,081 lines) would be replaced by per-chart table builders.   |
-| Site                | About 60 files in the site package reference the theme package. Every chart page changes.                                                |
-| Adopters            | Anyone not on React is cut off. Carbon Charts currently ships React, Angular, Vue and Svelte wrappers.                                   |
-| Governance          | A two-maintainer project replaces an Apache top-level project that has about 9.3M weekly downloads.                                      |
+| Area                | Impact                                                                                                                                                                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme design data   | Reusable as is (`tokens`, `palettes`, `skeleton`, `pickColors`).                                                                                                                                                                                                |
+| Theme ECharts parts | `themes/factory.ts`, `registerCarbonThemes` and 20 preset files (about 4,900 lines with helpers) would be rewritten as Semiotic presets.                                                                                                                        |
+| Semiotic parts      | Each chart type needs its own preset and table-data support, and the styling the theme cannot express (§5.2) has to be set in each preset.                                                                                                                      |
+| Toolbar             | Already engine-neutral through `ChartSource`. The ECharts table extractor (1,081 lines) would be replaced by table data built from the flat rows (today one heuristic function, `buildTableFromData`) or by per-preset builders; see the implementation doc §4. |
+| Site                | About 60 files in the site package reference the theme package. Every chart page changes.                                                                                                                                                                       |
+| Adopters            | Anyone not on React is cut off. Carbon Charts currently ships React, Angular, Vue and Svelte wrappers.                                                                                                                                                          |
+| Governance          | A two-maintainer project replaces an Apache top-level project that has about 9.3M weekly downloads.                                                                                                                                                             |
 
 ---
 

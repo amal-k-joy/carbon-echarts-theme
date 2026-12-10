@@ -24,12 +24,12 @@ Runtime ECharts imports are minimal: one preset imports a value from `echarts/co
 
 ## 2. Proof of concept so far
 
-Enough has been built to show the approach works. It covers one chart type (simple bar) plus the line chart variations.
+Enough has been built to show the approach works. It covers the simple bar, the line chart variations and the heatmap.
 
-- **Toolbar** accepts an ECharts instance **or** a small neutral "chart source" with three methods: table data, optional native image, optional SVG. Existing ECharts usage is unchanged.
-- **Theme package** has a Semiotic entry with a Carbon-to-Semiotic theme mapper and bar and line presets, plus matching table builders for the toolbar. It has no `semiotic` dependency.
+- **Toolbar** accepts an ECharts instance, a small neutral `ChartSource` (table data, optional native image, optional SVG, optional background colour), or declarative SVG options (`{ type, data, backgroundColor }`) that it turns into a `ChartSource` itself. Existing ECharts usage is unchanged. It no longer imports `echarts` anywhere in `src` (value or type), and `echarts` is an optional peer dependency of the toolbar package.
+- **Theme package** has a Semiotic entry with a Carbon-to-Semiotic theme mapper and bar, line and heatmap presets. It has no `semiotic` dependency. The presets do **not** ship table builders: table data is built by the toolbar (see §4, "Table data").
 - **Shared helpers** (colour picking, grouping, the flat data type) are exported from the neutral root.
-- **Site** has side-by-side Semiotic and ECharts bar and line pages, both themed from the same tokens and both using the same toolbar.
+- **Site** has side-by-side Semiotic and ECharts bar, line and heatmap pages, both themed from the same tokens and both using the same toolbar.
 
 It was checked with unit tests, typechecks, builds and server-side renders, and verified on the local dev server.
 
@@ -54,6 +54,8 @@ toolbar package (@carbon/charts-toolbar)
   ./styles   CSS
   ./echarts  ECharts adapter and table extractors            peer: echarts (optional)
 ```
+
+Status today (before any rename): the theme package has the `./semiotic` entry, but the ECharts exports are still in its root and `./presets`, and its `echarts` peer is not optional. The toolbar has no `./echarts` entry; its ECharts extractors and the neutral code are all in the root. See §6 for the work list.
 
 Adopter experience: one import path per engine.
 
@@ -81,30 +83,57 @@ A Semiotic theme is a plain object, so the theme package declares its own matchi
 | Theme mapping (Carbon tokens to the engine's theme format)      | Per engine           |
 | Presets (Carbon chart object to ready-to-use engine config)     | Per engine           |
 | Toolbar adapter (engine chart to chart source)                  | Per engine           |
+| Table data for Semiotic charts                                  | Shared (see below)   |
 
 Colours come from the shared colour picking, so a bar chart gets the same colours in either engine without the presets knowing about each other.
 
 ### Preset contract
 
-Same contract as the ECharts presets, different output:
+Same input as the ECharts presets, different output:
 
 ```ts
 createBarOptions(rows, opts) // ECharts: returns an EChartsOption
 createBarProps(rows, opts) // Semiotic: returns props for <BarChart>
+createLineProps(rows, opts) // Semiotic: returns props for <LineChart>
+createHeatmapProps(rows, opts) // Semiotic: returns props for <Heatmap>
 ```
 
-Input is the Carbon flat format (`{ group, value }` rows plus options such as title, axis labels, orientation and per-group colours). The output is something the adopter spreads into the engine's own component, so the adopter keeps ownership of rendering.
+Input is the Carbon flat format (rows plus options such as title, axis labels, orientation and per-group colours). The output is something the adopter spreads into the engine's own component, so the adopter keeps ownership of rendering.
 
-Each Semiotic preset ships with:
+The contract is **not identical** across engines. A Semiotic preset targets one Semiotic component, so it covers fewer data shapes than the ECharts preset of the same name:
+
+- `createBarProps` is simple bar only (`{ group, value }` rows). Rows with `key` or `date` (grouped, stacked, time series) throw, because Semiotic needs a different component for them. Floating `[base, end]` rows are dropped with a warning.
+- `createLineProps` drops rows whose value is not a number (nulls), so gaps are not drawn the way the ECharts preset draws them.
+- `createHeatmapProps` drops cells with no numeric value, and defaults to a d3 colour scheme name (`'blues'`), not Carbon's sequential ramp.
+- Option names are not always the same. For example `colorScheme` is `'light' | 'dark'` on the ECharts presets, a d3 scheme name on the Semiotic heatmap, and absent on the Semiotic bar and line (they use `themeKey`).
+
+Each Semiotic preset needs:
 
 - the preset itself, written for one chart type;
-- a table builder for the toolbar, because the ECharts extractors read an ECharts `option`;
+- table-data support (see below);
 - unit tests;
-- a visual-parity check against Carbon Charts.
+- a visual-parity check against Carbon Charts (not done for any Semiotic preset yet).
+
+### Table data for Semiotic charts
+
+The toolbar's table modal and CSV export read table data from a `ChartSource`. The ECharts extractors read an ECharts `option`, which a Semiotic chart does not have, so something else has to supply the rows.
+
+**What is built:** the toolbar has an engine-neutral `buildTableFromData(data, type, options)` (`core/extract/from-data.ts`). The site wrappers pass `{ type: 'bar' | 'line' | 'heatmap', data: props.data, backgroundColor }`, and the toolbar turns that into a `ChartSource`. The function branches on the `type` string, and it relies on the row shapes the presets emit (for example categorical line rows carry an index in `x` and the label in `category`).
+
+**Not built:** per-preset table builders (for example a `createBarTableData` exported next to `createBarProps`). The presets export props only.
+
+**Trade-off, still open:**
+
+| Option                                                    | For                                                                         | Against                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heuristic in the toolbar (today)                          | One place; adopters pass only `type` and `data`.                            | The toolbar knows chart types and preset row shapes, and each new chart may need a branch. Axis labels reach the table only if the adopter also passes `tableOptions` (the site wrappers do not), so headers fall back to defaults. |
+| Table builder exported by each preset, passed as a source | The toolbar knows nothing about chart types; each preset owns its own rows. | One more export per preset; adopters wire it into `getTableData`.                                                                                                                                                                   |
+
+Until this is decided, treat `buildTableFromData` as a convenience for the proof of concept, not a stable contract.
 
 ---
 
-## 5. What building the Bar and Line presets showed
+## 5. What building the Bar, Line and Heatmap presets showed
 
 These affect how much each Semiotic preset has to carry, and highlight key engine differences.
 
@@ -129,7 +158,12 @@ These affect how much each Semiotic preset has to carry, and highlight key engin
 - **Responsive by choice.** Semiotic charts are a fixed 600 px wide unless told to follow their container. The preset turns on `responsiveWidth` unless the caller sets an explicit width.
 - **Sequential palettes do not fit the theme.** Semiotic's theme takes a d3 scheme name, not a colour array, so Carbon's sequential ramps cannot go through it.
 - **Dark mode is set in two places:** the theme's mode, and the theme key passed to the preset, which picks the right palette.
-- **Known gap.** The Semiotic bar preset drops floating `[base, end]` values and nulls today.
+- **Known gaps.**
+  - The Semiotic bar preset is simple-bar only. Grouped, stacked and time-series rows throw; floating `[base, end]` rows are dropped with a warning; nulls are dropped.
+  - The Semiotic line preset drops null points instead of leaving a gap.
+- **Heatmap on a continuous XY engine.** Semiotic's `Heatmap` takes numeric coordinates, so the preset maps the Carbon `key` (x) and `group` (y) categories to `0..N-1` indices and formats the tick labels back to category names, the same approach as the categorical line chart.
+- **Heatmap colours.** The preset passes a d3 scheme name (default `'blues'`), not Carbon's sequential or diverging ramps. Carbon palettes can be supplied through `customColorScale`; the preset does not build one yet. The cell border defaults to the Carbon background token of `themeKey`, to match the gap the ECharts theme draws.
+- **Heatmap and image export.** Whether the heatmap renders to `<svg>` or `<canvas>` has not been checked in a browser, so its PNG/JPG export is unverified (see §8).
 
 ---
 
@@ -139,26 +173,27 @@ Sizes are relative (S/M/L), not time estimates.
 
 ### Phase 1 — non-breaking, no rename
 
-| #   | Change                                                                                                                  | Size   | Status                                               |
-| --- | ----------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------- |
-| 1   | Neutral chart source in the toolbar                                                                                     | —      | Done                                                 |
-| 2   | Export the shared helpers from the theme root, and add a test that the built root entry has no `echarts` import         | S      | Exports done; automated test not written             |
-| 3   | Make `echarts` an optional peer dependency in both packages, and note it in the READMEs                                 | S      | Not done                                             |
-| 4   | Add the `./semiotic` entry to the theme package: theme mapper, bar preset and table builder, with no `semiotic` dep     | M      | Done                                                 |
-| 5   | Compile-time compatibility check against Semiotic's types, and use the new entry in the site                            | S      | Done                                                 |
-| 6   | Add a `./echarts` entry to the toolbar (adapter and extractors), keeping the current root exports as deprecated aliases | S      | Not done                                             |
-| 7   | Fill the Semiotic theme slots that have a Carbon value: status colours, legend and title fonts, tooltip shadow          | S      | Done                                                 |
-| 8   | Record the decision as an ADR, and correct ADR 0001's claim that `@carbon/charts` migrated to ECharts (it is d3)        | S      | Not done                                             |
-| 9   | Write further Semiotic presets one chart type at a time (line and donut first), each with tests and a table builder     | M each | Bar and Line done (all 14 line variations showcased) |
+| #   | Change                                                                                                                  | Size   | Status                                                                                                                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | Neutral chart source in the toolbar                                                                                     | —      | Done                                                                                                                    |
+| 2   | Export the shared helpers from the theme root, and add a test that no `echarts` import exists in the neutral code       | S      | Exports done. Toolbar: test written (`neutral.test.ts`, scans `src`). Theme root: test not written                      |
+| 3   | Make `echarts` an optional peer dependency in both packages, and note it in the READMEs                                 | S      | Toolbar: peer is optional (READMEs not updated). Theme: not done                                                        |
+| 4   | Add the `./semiotic` entry to the theme package: theme mapper and presets, with no `semiotic` dep                       | M      | Done (theme mapper, bar, line, heatmap). Table data comes from the toolbar's `buildTableFromData`, not from the presets |
+| 5   | Compile-time compatibility check against Semiotic's types, and use the new entry in the site                            | S      | Done                                                                                                                    |
+| 6   | Add a `./echarts` entry to the toolbar (adapter and extractors), keeping the current root exports as deprecated aliases | S      | Not done                                                                                                                |
+| 7   | Fill the Semiotic theme slots that have a Carbon value: status colours, legend and title fonts, tooltip shadow          | S      | Done                                                                                                                    |
+| 8   | Record the decision as an ADR, and correct ADR 0001's claim that `@carbon/charts` migrated to ECharts (it is d3)        | S      | Not done                                                                                                                |
+| 9   | Write further Semiotic presets one chart type at a time (line and donut first), each with tests and table data support  | M each | Bar, Line (all 14 line variations showcased) and Heatmap done. Donut not started                                        |
+| 10  | Decide where Semiotic table data is built: toolbar heuristic (today) or a builder exported by each preset (§4)          | S      | Open                                                                                                                    |
 
 ### Phase 2 — rename and breaking moves; only if Semiotic is offered (0.x minor bump)
 
 | #   | Change                                                                                                                                                                                                        | Size |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| 10  | Get approval for `@carbon/charts-theme` and `@carbon/charts-toolbar` (proposal Q3)                                                                                                                            | —    |
-| 11  | Move ECharts exports out of the theme root into `./echarts`; remove the deprecated root aliases in both packages                                                                                              | M    |
-| 12  | Rename to `@carbon/charts-theme` / `@carbon/charts-toolbar`; update references, release configuration, workflows and telemetry; publish; deprecate the old `@carbon/echarts-*` names pointing to the new ones | M    |
-| 13  | Add commit scopes for any new package or component                                                                                                                                                            | S    |
+| 11  | Get approval for `@carbon/charts-theme` and `@carbon/charts-toolbar`                                                                                                                                          | —    |
+| 12  | Move ECharts exports out of the theme root into `./echarts`; remove the deprecated root aliases in both packages                                                                                              | M    |
+| 13  | Rename to `@carbon/charts-theme` / `@carbon/charts-toolbar`; update references, release configuration, workflows and telemetry; publish; deprecate the old `@carbon/echarts-*` names pointing to the new ones | M    |
+| 14  | Add commit scopes for any new package or component                                                                                                                                                            | S    |
 
 ---
 
@@ -178,10 +213,10 @@ Only relevant if Phase 2 goes ahead.
 
 ## 8. Verification still to do
 
-- Add the automated test that the built theme root entry has no `echarts` import (item 2).
-- Cross-browser check of the Semiotic bar and line pages; so far they have been verified on the local dev server only.
+- Add the automated test that the theme root entry has no `echarts` import (item 2; the toolbar already has one).
+- Cross-browser check of the Semiotic bar, line and heatmap pages; so far they have been verified on the local dev server only.
 - Visual-parity check of each Semiotic preset against Carbon Charts.
-- Test canvas-rendered Semiotic charts with the toolbar's image export (proposal Q6).
+- Test canvas-rendered Semiotic charts (the heatmap first) with the toolbar's image export (proposal §4, "Canvas rendering untested").
 
 ---
 

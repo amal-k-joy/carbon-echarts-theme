@@ -30,13 +30,15 @@ Most of the packages are already engine-neutral: tokens, palettes, colour pickin
 | Theme mapping (Carbon tokens to the engine's theme format)      | Per engine           |
 | Presets (Carbon chart object to ready-to-use engine config)     | Per engine           |
 | Toolbar adapter (engine chart to chart source)                  | Per engine           |
+| Table data for Semiotic charts                                  | Shared (see below)   |
 
-- The theme package gets a neutral root plus one entry per engine (`./echarts`, `./semiotic`). The toolbar stays neutral apart from its ECharts-specific code (table extractors and the instance adapter), which moves to a single `./echarts` entry; it needs no `./semiotic` entry.
+- The theme package gets a neutral root plus one entry per engine (`./echarts`, `./semiotic`). The toolbar stays neutral apart from its ECharts-specific code (table extractors and the instance adapter), which is planned to move to a single `./echarts` entry (not done yet; it is all still in the toolbar root); it needs no `./semiotic` entry.
+- **Table data for Semiotic charts is built by the toolbar, not by each preset.** The toolbar's `buildTableFromData(data, type)` turns Carbon flat rows into table data, branching on a chart `type` string (`'bar'`, `'line'`, `'heatmap'`, and so on). It is engine-neutral because it never sees an engine object, only data. The cost is that the toolbar knows the row shape each preset emits (for example that categorical line rows carry an index in `x`), and every new chart type may need a branch there. The alternative is for each preset to export its own table builder and pass the result through `getTableData`. That keeps the toolbar free of chart-type knowledge, and is still open (see implementation doc §4).
 - The adopter installs only the engine they use, and sets no colours, fonts or axis options themselves.
 - No `semiotic` dependency is added to the theme package. Existing ECharts usage keeps working.
 - Colours come from the shared colour picking, so a chart gets the same colours in either engine.
 
-Proof of concept: the simple bar and the line chart variations work with Semiotic, themed from the same tokens and using the same toolbar, side by side with ECharts in the site. Checked by unit tests, typechecks, builds and server-side renders, and verified on the local dev server. See the implementation doc §2.
+Proof of concept: the simple bar, the line chart variations and the heatmap work with Semiotic, themed from the same tokens and using the same toolbar, side by side with ECharts in the site. Checked by unit tests, typechecks, builds and server-side renders, and verified on the local dev server. See the implementation doc §2.
 
 ---
 
@@ -57,10 +59,10 @@ Proof of concept: the simple bar and the line chart variations work with Semioti
 
 ### Effort
 
-- **Presets.** Each Semiotic preset is written once per chart type, and only for the types we choose to support. The ECharts set is 20 preset files and about 4,900 lines. Each Semiotic preset also needs a toolbar table builder, unit tests and a visual-parity check against Carbon Charts.
+- **Presets.** Each Semiotic preset is written once per chart type, and only for the types we choose to support. The ECharts set is 20 preset files and about 4,900 lines. Each Semiotic preset also needs table-data support (today a branch in the toolbar's `buildTableFromData`), unit tests and a visual-parity check against Carbon Charts.
 - **Theme work.** Semiotic's theme is small, so presets carry per-chart settings that the ECharts theme holds centrally (bar width, legend icon, axis and grid styling, per-series defaults).
 - **Maintenance.** Two engine paths to keep in step with Carbon Design System token changes, and two sets of presets to test.
-- **Remaining Phase 1 items.** Optional peer dependencies, a toolbar `./echarts` entry, an automated no-`echarts`-import test, and an ADR (implementation doc §6).
+- **Remaining Phase 1 items.** Optional `echarts` peer dependency in the theme package (the toolbar's is done), a toolbar `./echarts` entry, an automated no-`echarts`-import test for the theme root (the toolbar's exists), and an ADR (implementation doc §6).
 
 ### Rename (Phase 2, only if Semiotic is offered)
 
@@ -104,20 +106,16 @@ Availability was checked with `npm view` when this doc was first written and has
 
 ## 4. Risks
 
-| Risk                                                                                                                                                                                                       | Effect                                                                                | Mitigation / status                                                                                                  |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **React only.** Semiotic serves React alone; the ECharts path serves every framework.                                                                                                                      | Limits who can use the Semiotic presets (Angular, Vue and Svelte teams are excluded). | Document it as a limit of that engine path (Q5).                                                                     |
-| **No exact visual parity.** Semiotic differs from ECharts and Carbon Charts in bar width (fixed pixel gap, no max width), legend behaviour (isolate rather than hide), tick rotation and label truncation. | Charts will not be pixel-identical across engines.                                    | Per-preset parity checks; accept and document known differences. Detail in implementation doc §5.                    |
-| **Feature gaps.** The Semiotic bar preset drops floating `[base, end]` values and nulls today; ECharts presets do not carry over automatically; dual-axis needs a different component.                     | Some Carbon chart features unavailable or different on the Semiotic path.             | Grow coverage chart by chart. Coverage by chart type is in the study's coverage table.                               |
-| **Sequential palettes.** Semiotic's theme takes a d3 scheme name, not a colour array.                                                                                                                      | Carbon's sequential ramps cannot go through the Semiotic theme.                       | Handle in presets rather than the theme.                                                                             |
-| **Limited browser coverage.** Verified on the local dev server only; no cross-browser, accessibility or large-dataset checks yet.                                                                          | Browser-specific, accessibility or performance problems may be undiscovered.          | Cross-browser check before any commitment (implementation doc §8). The study lists a11y and large-dataset tests too. |
-| **Canvas rendering untested.** The toolbar's image export should support canvas-rendered Semiotic charts in principle.                                                                                     | Image export might fail for some charts.                                              | Test if canvas charts are needed (Q6).                                                                               |
-| **Naming confusion.** `@carbon/charts-*` shares a prefix with the retiring d3 `@carbon/charts` family.                                                                                                     | Adopters may think the new packages extend the d3 library, or pick the wrong package. | Clear README and npm descriptions; deprecation notices on the old names point to the new ones.                       |
-
-                                                                                   |
-
-| **Semiotic dependency health.** GitHub health data for Semiotic was rate-limited when the study was written. | Long-term viability of the second engine is not fully assessed. | Fetch the data (study §10 step 1) before committing. |
-|
+| Risk                                                                                                                                                                                                                                                                  | Effect                                                                                | Mitigation / status                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **React only.** Semiotic serves React alone; the ECharts path serves every framework.                                                                                                                                                                                 | Limits who can use the Semiotic presets (Angular, Vue and Svelte teams are excluded). | Document it as a limit of that engine path.                                                                          |
+| **No exact visual parity.** Semiotic differs from ECharts and Carbon Charts in bar width (fixed pixel gap, no max width), legend behaviour (isolate rather than hide), tick rotation and label truncation.                                                            | Charts will not be pixel-identical across engines.                                    | Per-preset parity checks; accept and document known differences. Detail in implementation doc §5.                    |
+| **Feature gaps.** The Semiotic bar preset handles simple bars only: it throws on grouped, stacked or time-series rows and drops floating `[base, end]` values with a warning. ECharts presets do not carry over automatically; dual-axis needs a different component. | Some Carbon chart features unavailable or different on the Semiotic path.             | Grow coverage chart by chart. Coverage by chart type is in the study's coverage table.                               |
+| **Sequential palettes.** Semiotic's theme takes a d3 scheme name, not a colour array.                                                                                                                                                                                 | Carbon's sequential ramps cannot go through the Semiotic theme.                       | Handle in presets rather than the theme.                                                                             |
+| **Limited browser coverage.** Verified on the local dev server only; no cross-browser, accessibility or large-dataset checks yet.                                                                                                                                     | Browser-specific, accessibility or performance problems may be undiscovered.          | Cross-browser check before any commitment (implementation doc §8). The study lists a11y and large-dataset tests too. |
+| **Canvas rendering untested.** The toolbar's image export should support canvas-rendered Semiotic charts in principle.                                                                                                                                                | Image export might fail for some charts.                                              | Test in a browser before any canvas-rendered Semiotic chart (for example the heatmap) is called supported.           |
+| **Naming confusion.** `@carbon/charts-*` shares a prefix with the retiring d3 `@carbon/charts` family.                                                                                                                                                                | Adopters may think the new packages extend the d3 library, or pick the wrong package. | Clear README and npm descriptions; deprecation notices on the old names point to the new ones.                       |
+| **Semiotic dependency health.** GitHub health data for Semiotic was rate-limited when the study was written.                                                                                                                                                          | Long-term viability of the second engine is not fully assessed.                       | Fetch the data (study §10 step 1) before committing.                                                                 |
 
 ---
 
@@ -125,10 +123,10 @@ Availability was checked with `npm view` when this doc was first written and has
 
 1. Proceed with Phase 1 now. It is non-breaking, and the neutral structure has value even if Semiotic is later dropped.
 2. Offer Semiotic presets for the chart types adopters ask for first (bar, then line and donut), and grow from there.
-3. Rename to `@carbon/charts-theme` and `@carbon/charts-toolbar`, with `/echarts` and `/semiotic` subpaths, once Q1 confirms both engines are supported. Otherwise keep the current names.
+3. Rename to `@carbon/charts-theme` and `@carbon/charts-toolbar`, with `/echarts` and `/semiotic` subpaths, once the team confirms both engines are supported. Otherwise keep the current names.
 4. Record the decision as an ADR and correct ADR 0001 (it says `@carbon/charts` migrated to ECharts; it is a d3 library).
 
-## 7. Related
+## 6. Related
 
 - [`engine-neutral-implementation.md`](./engine-neutral-implementation.md): coupling detail, target layout, preset learnings, ordered work list, rename mechanics and remaining verification.
 - [`semiotic-single-engine-study.md`](./semiotic-single-engine-study.md): ECharts vs Semiotic as a single engine, including chart coverage.

@@ -73,17 +73,33 @@ export interface SemioticBarProps {
   height?: number
 }
 
-/** Keeps rows with a scalar numeric value (floating `[base, end]` and `null` values are not supported yet). */
+/**
+ * Keeps rows with a scalar numeric value. `null` rows are dropped (no bar for
+ * missing data). Floating `[base, end]` tuples are not supported yet: they are
+ * dropped with a warning rather than silently.
+ */
 function toBarRows(data: ChartTabularData): BarRow[] {
+  const floating = data.filter((d) => Array.isArray(d.value))
+  if (floating.length > 0) {
+    console.warn(
+      `createBarProps: ${floating.length} floating [base, end] row(s) are not supported by the Semiotic bar preset and were dropped.`,
+    )
+  }
   return data.flatMap((d) =>
     typeof d.value === 'number' ? [{ group: d.group, value: d.value }] : [],
   )
 }
 
 /**
- * Semiotic counterpart of `createBarOptions` — a simple bar chart.
- * Takes the same Carbon flat `{ group, value }` rows and returns props for
- * Semiotic's `BarChart`.
+ * Semiotic counterpart of `createBarOptions` — **simple bar charts only**.
+ * Takes Carbon flat `{ group, value }` rows (one bar per group) and returns
+ * props for Semiotic's `BarChart`.
+ *
+ * Grouped and stacked data (rows with a `key` or `date` field) need Semiotic's
+ * `GroupedBarChart` / `StackedBarChart`, which this preset does not target yet.
+ * Such rows would collapse into duplicate categories, so they throw instead.
+ *
+ * @throws if any row has a `key` or `date` field.
  *
  * @example
  * <BarChart {...createBarProps(rows, { title: 'Simple bar' })} />
@@ -92,6 +108,12 @@ export function createBarProps(
   data: ChartTabularData,
   opts: BarPresetOptions = {},
 ): SemioticBarProps {
+  if (data.some((d) => d.key !== undefined || d.date !== undefined)) {
+    throw new Error(
+      'createBarProps supports simple bar data only ({ group, value } rows). ' +
+        'Rows with `key` or `date` (grouped or stacked bars) are not supported by the Semiotic bar preset yet.',
+    )
+  }
   const allRows = toBarRows(data)
   const allGroups = [...new Set(allRows.map((r) => r.group))]
   const palette = pickColors(allGroups.length, colorSchemeFor(opts.themeKey ?? 'white'))

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   createBarProps,
   createLineProps,
@@ -53,12 +53,40 @@ describe('createSemioticTheme', () => {
 })
 
 describe('createBarProps', () => {
+  // The shared `data` fixture has a floating row, which warns; keep test output clean.
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   it('keeps only scalar numeric rows', () => {
     const props = createBarProps(data)
     expect(props.data).toEqual([
       { group: 'Qty', value: 65000 },
       { group: 'More', value: 29123 },
     ])
+  })
+
+  it('warns when floating [base, end] rows are dropped, but not for plain nulls', () => {
+    const warn = vi.mocked(console.warn)
+    createBarProps([
+      { group: 'A', value: 1 },
+      { group: 'B', value: null },
+    ])
+    expect(warn).not.toHaveBeenCalled()
+    createBarProps([
+      { group: 'A', value: 1 },
+      { group: 'B', value: [1, 2] },
+    ])
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0][0]).toMatch(/floating/)
+  })
+
+  it.each([
+    ['key (grouped/stacked)', { group: 'G1', key: 'Qty', value: 1 }],
+    ['date (time-series)', { group: 'G1', date: '2023-01-01', value: 1 }],
+  ])('throws on grouped/stacked data with %s instead of collapsing categories', (_, row) => {
+    expect(() => createBarProps([{ group: 'G1', value: 1 }, row])).toThrow(/simple bar data only/)
   })
 
   it('uses the same N-optimised colours as the ECharts preset', () => {
@@ -193,6 +221,11 @@ describe('createLineProps', () => {
 })
 
 describe('createBarProps — extended options', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => vi.restoreAllMocks())
+
   it('supports thresholds, yDomain, custom valueFormatter, and a11y fields', () => {
     const props = createBarProps(data, {
       thresholds: [{ value: 50000, label: 'Quota' }],
