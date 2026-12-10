@@ -73,15 +73,6 @@ export interface SemioticBarProps {
   height?: number
 }
 
-/**
- * Table for the toolbar's "Show as table" / CSV. Structurally the toolbar's
- * `TableData`; declared locally so this package does not depend on the toolbar.
- */
-export interface BarTableData {
-  headers: Array<{ key: string; header: string }>
-  rows: Array<{ id: string } & Record<string, unknown>>
-}
-
 /** Keeps rows with a scalar numeric value (floating `[base, end]` and `null` values are not supported yet). */
 function toBarRows(data: ChartTabularData): BarRow[] {
   return data.flatMap((d) =>
@@ -139,26 +130,5 @@ export function createBarProps(
     ...(opts.summary ? { summary: opts.summary } : {}),
     ...(opts.width !== undefined ? { width: opts.width } : { responsiveWidth: true }),
     ...(opts.height !== undefined && { height: opts.height }),
-  }
-}
-
-/**
- * Table for the toolbar's "Show as table" / CSV, in the same
- * `Group | x-value | y-value` shape the ECharts simple bar produces.
- * Pass the `data` returned by `createBarProps`.
- */
-export function createBarTableData(rows: BarRow[]): BarTableData {
-  return {
-    headers: [
-      { key: 'group', header: 'Group' },
-      { key: 'x-value', header: 'x-value' },
-      { key: 'y-value', header: 'y-value' },
-    ],
-    rows: rows.map((r, i) => ({
-      id: String(i),
-      group: r.group,
-      'x-value': r.group,
-      'y-value': r.value,
-    })),
   }
 }

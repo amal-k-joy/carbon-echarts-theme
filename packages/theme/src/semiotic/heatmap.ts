@@ -84,12 +84,6 @@ export interface SemioticHeatmapProps {
   }
 }
 
-/** Table for the toolbar's "Show as table" / CSV. */
-export interface HeatmapTableData {
-  headers: Array<{ key: string; header: string }>
-  rows: Array<{ id: string } & Record<string, unknown>>
-}
-
 /**
  * Semiotic counterpart of `createHeatmapOptions` — a 2D matrix heatmap.
  * Maps Carbon `{ group, key, value }` rows into continuous coordinate indices
@@ -169,22 +163,5 @@ export function createHeatmapProps(
     ...(opts.width !== undefined ? { width: opts.width } : { responsiveWidth: true }),
     ...(opts.height !== undefined && { height: opts.height }),
     frameProps,
-  }
-}
-
-/** Generates table data for toolbar CSV / Table Modal */
-export function createHeatmapTableData(rows: HeatmapRow[]): HeatmapTableData {
-  return {
-    headers: [
-      { key: 'group', header: 'Group / Y' },
-      { key: 'key', header: 'Key / X' },
-      { key: 'value', header: 'Value' },
-    ],
-    rows: rows.map((r, i) => ({
-      id: String(i),
-      group: r.group,
-      key: r.key,
-      value: r.value,
-    })),
   }
 }

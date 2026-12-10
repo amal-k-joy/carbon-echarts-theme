@@ -1,4 +1,4 @@
-import { buildTableData } from './extract'
+import { buildTableData, buildTableFromData, type TableFromDataOptions } from './extract'
 import type { TableData } from './extract/types'
 
 /** Background used for image export when a source does not provide one. */
@@ -44,11 +44,21 @@ export interface ChartSource {
   getBackgroundColor?(): string | undefined
 }
 
-/** What the toolbar accepts: an ECharts instance (unchanged behaviour) or a `ChartSource`. */
-export type ChartSourceInput = EChartsLike | ChartSource
+/** What the toolbar accepts: an ECharts instance, a declarative SVG chart options object, or a custom `ChartSource`. */
+export type ChartSourceInput = EChartsLike | ChartSource | SvgChartSourceOptions
 
 function isChartSource(input: ChartSourceInput): input is ChartSource {
   return typeof (input as ChartSource).getTableData === 'function'
+}
+
+function isEChartsLike(input: ChartSourceInput): input is EChartsLike {
+  return typeof (input as EChartsLike).getOption === 'function'
+}
+
+function isSvgChartSourceOptions(input: ChartSourceInput): input is SvgChartSourceOptions {
+  return (
+    typeof input === 'object' && input !== null && !isChartSource(input) && !isEChartsLike(input)
+  )
 }
 
 /** The opaque `backgroundColor` of an ECharts option (the Carbon theme sets one), if any. */
@@ -73,8 +83,19 @@ export function fromECharts(instance: EChartsLike): ChartSource {
 }
 
 /** Normalises a toolbar input to a `ChartSource`. */
-export function toChartSource(input: ChartSourceInput): ChartSource {
-  return isChartSource(input) ? input : fromECharts(input)
+export function toChartSource(
+  input: ChartSourceInput,
+  defaultRoot?: ParentNode | null,
+): ChartSource {
+  if (isChartSource(input)) return input
+  if (isEChartsLike(input)) return fromECharts(input)
+  if (isSvgChartSourceOptions(input)) {
+    return createSvgChartSource({
+      ...input,
+      getRoot: input.getRoot ?? (() => defaultRoot ?? null),
+    })
+  }
+  return fromECharts(input as EChartsLike)
 }
 
 const CSS_VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g
@@ -174,10 +195,16 @@ export function mergeSvgLayers(root: ParentNode | null): SVGSVGElement | null {
 }
 
 export interface SvgChartSourceOptions {
-  /** Tabular data for the table modal and CSV export. */
-  getTableData: () => TableData | null
-  /** The element containing the rendered chart's `<svg>` layer(s). */
-  getRoot: () => ParentNode | null
+  /** Tabular data callback for the table modal and CSV export. */
+  getTableData?: () => TableData | null
+  /** Chart type to format table data automatically (e.g. 'bar', 'line', 'pie', 'heatmap', etc.) */
+  type?: string
+  /** Raw tabular data or preset rows to format into a table */
+  data?: unknown[]
+  /** Optional custom axis/column header labels when deriving table from data */
+  tableOptions?: TableFromDataOptions
+  /** The element containing the rendered chart's `<svg>` layer(s). Defaults to container when passed to toolbar. */
+  getRoot?: () => ParentNode | null
   /** Colour behind the exported image, e.g. the Carbon theme background. Default white. */
   backgroundColor?: string
 }
@@ -188,15 +215,23 @@ export interface SvgChartSourceOptions {
  *
  * @example
  * const source = createSvgChartSource({
- *   getTableData: () => ({ headers, rows }),
+ *   type: 'bar',
+ *   data,
  *   getRoot: () => wrapRef.current,
  * })
  * createChartToolbar(wrapRef.current, source, { title: 'My chart' })
  */
 export function createSvgChartSource(options: SvgChartSourceOptions): ChartSource {
   return {
-    getTableData: options.getTableData,
-    getSvgElement: () => mergeSvgLayers(options.getRoot()),
+    getTableData:
+      options.getTableData ??
+      (() => {
+        if (options.data) {
+          return buildTableFromData(options.data, options.type, options.tableOptions)
+        }
+        return null
+      }),
+    getSvgElement: () => mergeSvgLayers(options.getRoot ? options.getRoot() : null),
     getBackgroundColor: () => options.backgroundColor,
   }
 }

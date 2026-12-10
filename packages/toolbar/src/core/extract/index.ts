@@ -15,6 +15,7 @@ import { extractHeatmap, extractFlat } from './heatmap'
 import { extractParallel } from './parallel'
 
 export type { TableData }
+export { buildTableFromData, type TableFromDataOptions } from './from-data'
 export { extractTimeSeries } from './time-series'
 export { extractHistogram } from './histogram'
 export { extractCategoryAxisLong, extractComboLong, extractCategoryAxis } from './category-axis'

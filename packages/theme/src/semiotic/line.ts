@@ -133,15 +133,6 @@ export interface SemioticLineProps {
   }
 }
 
-/**
- * Table for the toolbar's "Show as table" / CSV. Structurally the toolbar's
- * `TableData`; declared locally so this package does not depend on the toolbar.
- */
-export interface LineTableData {
-  headers: Array<{ key: string; header: string }>
-  rows: Array<{ id: string } & Record<string, unknown>>
-}
-
 /** Converts Carbon tabular data rows `{ group, key/date, value }` to raw intermediate rows. */
 function toRawLineRows(
   data: ChartTabularData,
@@ -305,27 +296,3 @@ export const createTimeSeriesLineProps = (
   data: ChartTabularData,
   opts?: Omit<LinePresetOptions, 'timeSeries'>,
 ): SemioticLineProps => createLineProps(data, { ...opts, timeSeries: true })
-
-/**
- * Table for the toolbar's "Show as table" / CSV.
- * Pass the `data` returned by `createLineProps`.
- */
-export function createLineTableData(
-  rows: LineRow[],
-  xHeader = 'Key',
-  yHeader = 'Value',
-): LineTableData {
-  return {
-    headers: [
-      { key: 'group', header: 'Group' },
-      { key: 'x', header: xHeader },
-      { key: 'value', header: yHeader },
-    ],
-    rows: rows.map((r, i) => ({
-      id: String(i),
-      group: r.group,
-      x: r.category ?? (r.x instanceof Date ? r.x.toISOString() : String(r.x)),
-      value: r.value,
-    })),
-  }
-}

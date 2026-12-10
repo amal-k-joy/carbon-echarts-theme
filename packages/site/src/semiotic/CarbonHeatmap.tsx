@@ -5,14 +5,12 @@ import { ThemeProvider } from 'semiotic/themes/react'
 import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createHeatmapProps,
-  createHeatmapTableData,
   createSemioticTheme,
   type HeatmapPresetOptions,
   type HeatmapRow,
   type CarbonSemioticTheme,
   type SemioticHeatmapProps,
 } from '@carbon/echarts-theme/semiotic'
-import { createSvgChartSource } from '@carbon/echarts-toolbar'
 import { createChartToolbar } from '@carbon/echarts-toolbar/vanilla'
 
 // Type-drift guards
@@ -98,12 +96,15 @@ export function CarbonHeatmap({
   useEffect(() => {
     const wrap = wrapRef.current
     if (!wrap || !toolbar) return
-    const source = createSvgChartSource({
-      getTableData: () => createHeatmapTableData(props.data),
-      getRoot: () => wrap,
-      backgroundColor: tokens[theme].background,
-    })
-    const handle = createChartToolbar(wrap, source, { title: title ?? 'Heatmap' })
+    const handle = createChartToolbar(
+      wrap,
+      {
+        type: 'heatmap',
+        data: props.data,
+        backgroundColor: tokens[theme].background,
+      },
+      { title: title ?? 'Heatmap' },
+    )
     return () => handle.destroy()
   }, [props.data, title, toolbar, theme])
 

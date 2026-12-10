@@ -3,6 +3,7 @@ import {
   toChartSource,
   fromECharts,
   createSvgChartSource,
+  buildTableFromData,
   mergeSvgLayers,
   downloadCSV,
   exportImage,
@@ -46,6 +47,16 @@ describe('toChartSource', () => {
     expect(data?.headers.map((h) => h.header)).toEqual(['Category', 'Sales'])
     expect(data?.rows).toHaveLength(2)
   })
+
+  it('adapts declarative SvgChartSourceOptions with automatic defaultRoot', () => {
+    const barData = [
+      { group: 'Qty', value: 65000 },
+      { group: 'More', value: 29123 },
+    ]
+    const source = toChartSource({ type: 'bar', data: barData })
+    expect(source.getTableData()?.rows).toHaveLength(2)
+    expect(source.getSvgElement?.()).toBeNull()
+  })
 })
 
 describe('fromECharts', () => {
@@ -66,6 +77,57 @@ describe('createSvgChartSource', () => {
     expect(source.getTableData()).toBe(table)
     expect(source.getDataURL).toBeUndefined()
     expect(source.getSvgElement?.()).toBeNull()
+  })
+
+  it('builds table data automatically from type and data', () => {
+    const barData = [
+      { group: 'Qty', value: 65000 },
+      { group: 'More', value: 29123 },
+    ]
+    const source = createSvgChartSource({ type: 'bar', data: barData, getRoot: () => null })
+    const result = source.getTableData()
+    expect(result?.headers.map((h) => h.header)).toEqual(['Group', 'x-value', 'y-value'])
+    expect(result?.rows).toEqual([
+      { id: '0', group: 'Qty', 'x-value': 'Qty', 'y-value': 65000 },
+      { id: '1', group: 'More', 'x-value': 'More', 'y-value': 29123 },
+    ])
+  })
+})
+
+describe('buildTableFromData', () => {
+  it('returns null on empty or invalid data', () => {
+    expect(buildTableFromData([])).toBeNull()
+    expect(buildTableFromData(null)).toBeNull()
+  })
+
+  it('handles pie/donut/gauge data format', () => {
+    const pieData = [
+      { group: '2V2N', value: 20000 },
+      { group: 'L22D', value: 65000 },
+    ]
+    const result = buildTableFromData(pieData, 'pie')
+    expect(result?.headers.map((h) => h.header)).toEqual(['Group', 'Value'])
+    expect(result?.rows).toHaveLength(2)
+  })
+
+  it('handles heatmap data format', () => {
+    const heatmapData = [
+      { group: 'Monday', key: '12am', value: 10 },
+      { group: 'Monday', key: '1am', value: 20 },
+    ]
+    const result = buildTableFromData(heatmapData, 'heatmap')
+    expect(result?.headers.map((h) => h.header)).toEqual(['Group / Y', 'Key / X', 'Value'])
+    expect(result?.rows[0]).toEqual({ id: '0', group: 'Monday', key: '12am', value: 10 })
+  })
+
+  it('handles line/time-series data format', () => {
+    const lineData = [
+      { group: 'Dataset 1', key: 'Qty', value: 34200 },
+      { group: 'Dataset 1', key: 'More', value: 23500 },
+    ]
+    const result = buildTableFromData(lineData, 'line')
+    expect(result?.headers.map((h) => h.header)).toEqual(['Group', 'Key', 'Value'])
+    expect(result?.rows[0]).toEqual({ id: '0', group: 'Dataset 1', x: 'Qty', value: 34200 })
   })
 })
 

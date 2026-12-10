@@ -5,14 +5,12 @@ import { ThemeProvider } from 'semiotic/themes/react'
 import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createBarProps,
-  createBarTableData,
   createSemioticTheme,
   type BarPresetOptions,
   type BarRow,
   type CarbonSemioticTheme,
   type SemioticBarProps,
 } from '@carbon/echarts-theme/semiotic'
-import { createSvgChartSource } from '@carbon/echarts-toolbar'
 import { createChartToolbar } from '@carbon/echarts-toolbar/vanilla'
 
 // Type-drift guards: the theme package declares structural types so it needs no
@@ -98,12 +96,15 @@ export function CarbonBarChart({
   useEffect(() => {
     const wrap = wrapRef.current
     if (!wrap || !toolbar) return
-    const source = createSvgChartSource({
-      getTableData: () => createBarTableData(props.data),
-      getRoot: () => wrap,
-      backgroundColor: tokens[theme].background,
-    })
-    const handle = createChartToolbar(wrap, source, { title: title ?? 'Bar chart' })
+    const handle = createChartToolbar(
+      wrap,
+      {
+        type: 'bar',
+        data: props.data,
+        backgroundColor: tokens[theme].background,
+      },
+      { title: title ?? 'Bar chart' },
+    )
     return () => handle.destroy()
   }, [props.data, title, toolbar, theme])
 

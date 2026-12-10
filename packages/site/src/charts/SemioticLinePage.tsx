@@ -3,29 +3,28 @@ import { magenta70, cyan70, purple60, gray30 } from '@carbon/colors'
 import { CarbonLineChart } from '../semiotic/CarbonLineChart'
 import { Compare } from '../components/Compare'
 import { useTheme } from '../components/ThemeContext'
+import { option as lineDiscrete, option as lineStandard } from '../data/echarts/line/discrete'
+import { option as lineStep } from '../data/echarts/line/step'
+import { option as lineRotatedTicks } from '../data/echarts/line/rotated-ticks'
+import { option as lineLocale } from '../data/echarts/line/locale'
+import { option as lineLogAxis } from '../data/echarts/line/log-axis'
+import { option as lineCustomColors } from '../data/echarts/line/custom-colors'
+import { option as lineSelectedGroups } from '../data/echarts/line/selected-groups'
+import { option as lineLegendOrientation } from '../data/echarts/line/legend-orientation'
+import { option as lineThresholds } from '../data/echarts/line/thresholds'
+import { option as lineLongLabel } from '../data/echarts/line/long-label'
+import { option as lineTimeSeries } from '../data/echarts/line/time-series'
+import { option as lineTimeSeriesDense } from '../data/echarts/line/time-series-dense'
 import {
   lineData,
-  lineStandard,
-  lineStep,
-  lineDiscrete,
-  lineRotatedTicks,
-  lineLocale,
-  lineLogAxis,
-  lineCustomColors,
-  lineSelectedGroups,
-  lineLegendOrientation,
-  lineThresholds,
-  lineLongLabel,
-  lineTimeSeries,
-  lineTimeSeriesDense,
-  lineSelectedGroupsData,
   lineLongLabelData,
-  timeSeriesData as lineTimeSeriesData,
-  timeSeriesDenseData,
-  logAxisData,
-  rotatedTicksData,
-  frenchLocaleData,
-} from '../data/echarts/line'
+  lineSelectedGroupsData,
+  lineTimeSeriesData,
+  lineTimeSeriesDenseData,
+  lineTimeSeriesFrenchLocaleData as frenchLocaleData,
+  lineTimeSeriesDataRotatedTicks as rotatedTicksData,
+  lineLogAxisData as logAxisData,
+} from '../data/carboncharts/line'
 
 interface SemioticCompareItem {
   title: string
@@ -46,7 +45,7 @@ export function SemioticLinePage() {
       title: 'Line (discrete / standard)',
       subtitle: 'Standard multi-series discrete category line chart',
       semioticProps: {
-        data: lineData,
+        data: lineData as any,
         theme,
         title: 'Line chart (Semiotic)',
         xLabel: 'Key',
@@ -59,7 +58,7 @@ export function SemioticLinePage() {
       title: 'Line (step variant)',
       subtitle: 'Step curve interpolation for discrete state changes',
       semioticProps: {
-        data: lineData,
+        data: lineData as any,
         theme,
         step: true,
         title: 'Step line (Semiotic)',
@@ -73,7 +72,7 @@ export function SemioticLinePage() {
       title: 'Line (time series)',
       subtitle: 'Continuous Date/time X-axis with multiple series',
       semioticProps: {
-        data: lineTimeSeriesData,
+        data: lineTimeSeriesData as any,
         theme,
         timeSeries: true,
         title: 'Time series line (Semiotic)',
@@ -87,7 +86,7 @@ export function SemioticLinePage() {
       title: 'Line (time series, dense)',
       subtitle: 'Sub-daily ISO timestamps rendered at high density',
       semioticProps: {
-        data: timeSeriesDenseData,
+        data: lineTimeSeriesDenseData as any,
         theme,
         timeSeries: true,
         title: 'Dense time series (Semiotic)',
@@ -101,7 +100,7 @@ export function SemioticLinePage() {
       title: 'Line (time series with thresholds)',
       subtitle: 'Reference lines indicating warning/critical target values',
       semioticProps: {
-        data: lineTimeSeriesData,
+        data: lineTimeSeriesData as any,
         theme,
         timeSeries: true,
         thresholds: [{ value: 55000, label: 'Custom label' }, { value: 10000 }],
@@ -116,7 +115,7 @@ export function SemioticLinePage() {
       title: 'Line (custom domain)',
       subtitle: 'Constrained Y-axis domain [10,000, 50,000]',
       semioticProps: {
-        data: lineData,
+        data: lineData as any,
         theme,
         yDomain: [10000, 50000],
         title: 'Custom domain (Semiotic)',
@@ -130,7 +129,7 @@ export function SemioticLinePage() {
       title: 'Line (custom colors)',
       subtitle: 'Per-series color overrides mapping to Carbon palette tokens',
       semioticProps: {
-        data: lineData,
+        data: lineData as any,
         theme,
         colors: {
           'Dataset 1': magenta70,
@@ -149,7 +148,7 @@ export function SemioticLinePage() {
       title: 'Line (log axis)',
       subtitle: 'Logarithmic scale for exponential or large-span datasets',
       semioticProps: {
-        data: logAxisData,
+        data: logAxisData as any,
         theme,
         timeSeries: true,
         logScale: true,
@@ -165,7 +164,7 @@ export function SemioticLinePage() {
       subtitle:
         'ECharts sets initial visibility via legend.selected; Semiotic supports interactive legend isolation (click swatches to isolate/toggle series)',
       semioticProps: {
-        data: lineSelectedGroupsData,
+        data: lineSelectedGroupsData as any,
         theme,
         legendInteraction: 'isolate',
         title: 'Selected groups & legend isolation (Semiotic)',
@@ -179,7 +178,7 @@ export function SemioticLinePage() {
       title: 'Line (rotated ticks)',
       subtitle: 'Time series with rotated tick labels (autoRotate)',
       semioticProps: {
-        data: rotatedTicksData,
+        data: rotatedTicksData as any,
         theme,
         timeSeries: true,
         axisLabelRotate: -45,
@@ -194,7 +193,7 @@ export function SemioticLinePage() {
       title: 'Line (truncated labels)',
       subtitle: 'Handling long key identifiers and long group names',
       semioticProps: {
-        data: lineLongLabelData,
+        data: lineLongLabelData as any,
         theme,
         title: 'Long labels (Semiotic)',
         xLabel: 'Key',
@@ -207,7 +206,7 @@ export function SemioticLinePage() {
       title: 'Line (legend orientation)',
       subtitle: 'Legend positioning configuration',
       semioticProps: {
-        data: lineData,
+        data: lineData as any,
         theme,
         legendPosition: 'left',
         title: 'Legend left (Semiotic)',
@@ -221,7 +220,7 @@ export function SemioticLinePage() {
       title: 'Line (locale / internationalization)',
       subtitle: 'Time series formatted for French locale',
       semioticProps: {
-        data: frenchLocaleData,
+        data: frenchLocaleData as any,
         theme,
         timeSeries: true,
         title: 'French locale (Semiotic)',

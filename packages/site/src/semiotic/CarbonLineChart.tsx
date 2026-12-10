@@ -5,14 +5,12 @@ import { ThemeProvider } from 'semiotic/themes/react'
 import { tokens, type ThemeKey, type ChartTabularData } from '@carbon/echarts-theme'
 import {
   createLineProps,
-  createLineTableData,
   createSemioticTheme,
   type LinePresetOptions,
   type LineRow,
   type CarbonSemioticTheme,
   type SemioticLineProps,
 } from '@carbon/echarts-theme/semiotic'
-import { createSvgChartSource } from '@carbon/echarts-toolbar'
 import { createChartToolbar } from '@carbon/echarts-toolbar/vanilla'
 
 // Type-drift guards: structural types declared in theme package are validated against Semiotic
@@ -125,12 +123,15 @@ export function CarbonLineChart({
   useEffect(() => {
     const wrap = wrapRef.current
     if (!wrap || !toolbar) return
-    const source = createSvgChartSource({
-      getTableData: () => createLineTableData(props.data),
-      getRoot: () => wrap,
-      backgroundColor: tokens[theme].background,
-    })
-    const handle = createChartToolbar(wrap, source, { title: title ?? 'Line chart' })
+    const handle = createChartToolbar(
+      wrap,
+      {
+        type: 'line',
+        data: props.data,
+        backgroundColor: tokens[theme].background,
+      },
+      { title: title ?? 'Line chart' },
+    )
     return () => handle.destroy()
   }, [props.data, title, toolbar, theme])
 

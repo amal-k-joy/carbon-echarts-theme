@@ -1,13 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   createBarProps,
-  createBarTableData,
   createLineProps,
-  createLineTableData,
   createStepLineProps,
   createTimeSeriesLineProps,
   createHeatmapProps,
-  createHeatmapTableData,
   createSemioticTheme,
   colorSchemeFor,
 } from '../semiotic'
@@ -111,17 +108,6 @@ describe('createBarProps', () => {
     const fixed = createBarProps(data, { width: 400 })
     expect(fixed.width).toBe(400)
     expect('responsiveWidth' in fixed).toBe(false)
-  })
-})
-
-describe('createBarTableData', () => {
-  it('produces Group | x-value | y-value like the ECharts simple bar', () => {
-    const table = createBarTableData(createBarProps(data).data)
-    expect(table.headers.map((h) => h.header)).toEqual(['Group', 'x-value', 'y-value'])
-    expect(table.rows).toEqual([
-      { id: '0', group: 'Qty', 'x-value': 'Qty', 'y-value': 65000 },
-      { id: '1', group: 'More', 'x-value': 'More', 'y-value': 29123 },
-    ])
   })
 })
 
@@ -232,15 +218,6 @@ describe('createBarProps — extended options', () => {
   })
 })
 
-describe('createLineTableData', () => {
-  it('produces Group | Key | Value headers and rows', () => {
-    const table = createLineTableData(createLineProps(lineData).data)
-    expect(table.headers.map((h) => h.header)).toEqual(['Group', 'Key', 'Value'])
-    expect(table.rows).toHaveLength(4)
-    expect(table.rows[0]).toEqual({ id: '0', group: 'Dataset 1', x: 'Qty', value: 34200 })
-  })
-})
-
 describe('neutral root exports', () => {
   it('exposes pickColors from the root entry', () => {
     expect(pickColors(1)).toHaveLength(1)
@@ -322,23 +299,5 @@ describe('createHeatmapProps', () => {
   it('lets an explicit cellBorderColor win over themeKey', () => {
     const props = createHeatmapProps(heatmapData, { themeKey: 'g100', cellBorderColor: '#ff0000' })
     expect(props.cellBorderColor).toBe('#ff0000')
-  })
-})
-
-describe('createHeatmapTableData', () => {
-  it('generates table data matching heatmap cells for toolbar table/CSV export', () => {
-    const props = createHeatmapProps(heatmapData)
-    const table = createHeatmapTableData(props.data)
-    expect(table.headers).toEqual([
-      { key: 'group', header: 'Group / Y' },
-      { key: 'key', header: 'Key / X' },
-      { key: 'value', header: 'Value' },
-    ])
-    expect(table.rows).toEqual([
-      { id: '0', group: 'January', key: 'A', value: 41 },
-      { id: '1', group: 'January', key: 'B', value: 7 },
-      { id: '2', group: 'February', key: 'A', value: 16 },
-      { id: '3', group: 'February', key: 'B', value: 5 },
-    ])
   })
 })

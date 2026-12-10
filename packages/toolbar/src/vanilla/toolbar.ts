@@ -1,4 +1,4 @@
-import type { ChartSourceInput, EChartsLike } from '../core/source'
+import { toChartSource, type ChartSourceInput, type EChartsLike } from '../core/source'
 import {
   enterFullscreen,
   exitFullscreen,
@@ -72,7 +72,7 @@ export function createChartToolbar(
     }
     destroyModal = createTableModal({
       title,
-      instance: currentInstance,
+      instance: toChartSource(currentInstance, container),
       onClose: () => {
         destroyModal?.()
         destroyModal = null
@@ -117,19 +117,19 @@ export function createChartToolbar(
     {
       label: 'Export to CSV',
       action: () => {
-        if (currentInstance) downloadCSV(currentInstance, title)
+        if (currentInstance) downloadCSV(toChartSource(currentInstance, container), title)
       },
     },
     {
       label: 'Export to PNG',
       action: () => {
-        if (currentInstance) exportImage(currentInstance, title, 'png')
+        if (currentInstance) exportImage(toChartSource(currentInstance, container), title, 'png')
       },
     },
     {
       label: 'Export to JPG',
       action: () => {
-        if (currentInstance) exportImage(currentInstance, title, 'jpg')
+        if (currentInstance) exportImage(toChartSource(currentInstance, container), title, 'jpg')
       },
     },
   ]
