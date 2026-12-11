@@ -74,8 +74,12 @@ export default defineConfig({
       // no need to rebuild the theme package separately.
       // More-specific subpath aliases must come before the bare package alias.
       {
+        find: '@carbon/echarts-theme/echarts',
+        replacement: path.resolve(__dirname, '../../packages/theme/src/echarts/index.ts'),
+      },
+      {
         find: '@carbon/echarts-theme/presets',
-        replacement: path.resolve(__dirname, '../../packages/theme/src/presets/index.ts'),
+        replacement: path.resolve(__dirname, '../../packages/theme/src/echarts/index.ts'),
       },
       {
         find: '@carbon/echarts-theme/semiotic',
